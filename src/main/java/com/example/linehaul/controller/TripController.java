@@ -73,9 +73,16 @@ public class TripController {
             return ResponseEntity.badRequest().body(Map.of("message", "Some order IDs are invalid"));
         }
 
-        double totalWeight = orders.stream().mapToDouble(order -> order.getWeight() == null ? 0.0 : order.getWeight()).sum();
+        double newOrdersWeight = orders.stream().mapToDouble(order -> order.getWeight() == null ? 0.0 : order.getWeight()).sum();
         Trip trip = tripOptional.get();
         double maxCapacity = trip.getMaxCapacity() == null ? 0.0 : trip.getMaxCapacity();
+
+        List<TripAssignment> existingAssignments = tripAssignmentRepository.findByTripId(tripId);
+        double currentWeight = existingAssignments.stream()
+                .mapToDouble(assignment -> assignment.getOrder().getWeight() == null ? 0.0 : assignment.getOrder().getWeight())
+                .sum();
+
+        double totalWeight = currentWeight + newOrdersWeight;
 
         if (totalWeight > maxCapacity) {
             Map<String, Object> errorBody = new HashMap<>();
